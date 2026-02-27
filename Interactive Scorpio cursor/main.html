@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Çok Bacaklı Yürüyen Akrep</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #050505; cursor: crosshair; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+<script>
+let segments = [];
+let numSegments = 25; // Daha uzun bir gövde
+let segLength = 12;
+let targetX, targetY;
+let currentX, currentY;
+let walkSpeed = 0.04;
+
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  targetX = width / 2;
+  targetY = height / 2;
+  currentX = targetX;
+  currentY = targetY;
+
+  for (let i = 0; i < numSegments; i++) {
+    segments.push({ x: targetX, y: targetY, angle: 0 });
+  }
+}
+
+function draw() {
+  background(10);
+
+  // Fareye tıklandığında hedefi güncelle
+  if (mouseIsPressed) {
+    targetX = mouseX;
+    targetY = mouseY;
+  }
+
+  // Akrebin süzülerek hedefe gitmesi
+  currentX = lerp(currentX, targetX, walkSpeed);
+  currentY = lerp(currentY, targetY, walkSpeed);
+
+  // Takip mekanizması (Inverse Kinematics)
+  dragSegment(0, currentX, currentY);
+  for (let i = 0; i < segments.length - 1; i++) {
+    dragSegment(i + 1, segments[i].x, segments[i].y);
+  }
+
+  // Çizim işlemi
+  for (let i = segments.length - 1; i >= 0; i--) {
+    drawDetailedScorpion(i);
+  }
+}
+
+function dragSegment(i, xin, yin) {
+  let dx = xin - segments[i].x;
+  let dy = yin - segments[i].y;
+  segments[i].angle = atan2(dy, dx);
+  segments[i].x = xin - cos(segments[i].angle) * segLength;
+  segments[i].y = yin - sin(segments[i].angle) * segLength;
+}
+
+function drawDetailedScorpion(i) {
+  let x = segments[i].x;
+  let y = segments[i].y;
+  let angle = segments[i].angle;
+
+  push();
+  translate(x, y);
+  rotate(angle);
+
+  // --- ÇOKLU BACAKLAR ---
+  // Gövdenin büyük bir kısmına (2 ile 12. boğumlar arası) bacak ekliyoruz
+  if (i >= 2 && i <= 12) {
+    drawLeg(1, i);  // Sağ taraftaki bacaklar
+    drawLeg(-1, i); // Sol taraftaki bacaklar
+  }
+
+  // --- GÖVDE VE KAFA ---
+  stroke(220, 180);
+  if (i === 0) {
+    // Kafa yapısı
+    fill(200, 50);
+    strokeWeight(2);
+    ellipse(segLength, 0, 22, 16);
+    
+    // Kıskaçlar
+    drawClaw(1);
+    drawClaw(-1);
+  } else {
+    // Omurga (Geriye doğru incelen yapı)
+    strokeWeight(map(i, 0, numSegments, 5, 1));
+    line(0, 0, segLength, 0);
+  }
+
+  // --- KUYRUK İĞNESİ ---
+  if (i === segments.length - 1) {
+    stroke(255, 50, 50);
+    strokeWeight(3);
+    line(0, 0, -10, -10);
+    fill(255, 0, 0);
+    ellipse(-10, -10, 4, 4);
+  }
+
+  pop();
+}
+
+function drawLeg(side, index) {
+  // Yürüme fazı (her bacağın farklı zamanda hareket etmesi için index kullanıyoruz)
+  let phase = frameCount * 0.15 + index * 0.7;
+  let moveX = cos(phase) * 10;
+  let moveY = sin(phase) * 8;
+  
+  stroke(200, 150);
+  strokeWeight(1.5);
+  noFill();
+
+  push();
+  // Üst bacak (Menteşe başlangıcı)
+  rotate(side * PI / 2.5); 
+  line(0, 0, 12 + moveX, 0);
+  
+  // Alt bacak (Menteşeden sonraki kısım / Ayak)
+  translate(12 + moveX, 0);
+  rotate(side * PI / 3 + (moveY * 0.05));
+  line(0, 0, 15, 0);
+  
+  // Pençe/Ayak ucu
+  fill(255, 100);
+  ellipse(15, 0, 2, 2);
+  pop();
+}
+
+function drawClaw(side) {
+  push();
+  translate(segLength, side * 6);
+  rotate(side * PI / 8);
+  strokeWeight(2);
+  line(0, 0, 18, side * 5); // Kıskaç kolu
+  
+  translate(18, side * 5);
+  fill(200, 100);
+  ellipse(5, 0, 12, 8); // Kıskaç ucu
+  pop();
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+}
+</script>
+</body>
+</html>
